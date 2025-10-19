@@ -1,0 +1,87 @@
+groups:
+  - name: activity_tracker_alerts
+    rules:
+      # API Service Health Alerts
+      - alert: APIServiceDown
+        expr: up{job="activity-tracker-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Activity Tracker API service is down"
+          description: "The Activity Tracker API service has been down for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }} errors per second for the last 5 minutes."
+
+      - alert: HighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High response time detected"
+          description: "95th percentile response time is {{ $value }} seconds."
+
+      # Database Connection Alerts
+      - alert: DatabaseConnectionFailure
+        expr: db_connections_failed_total > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database connection failures detected"
+          description: "Database connection failures have been detected."
+
+      - alert: HighDatabaseConnections
+        expr: db_connections_active / db_connections_max > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High database connection usage"
+          description: "Database connection pool is {{ $value | humanizePercentage }} full."
+
+      # Background Job Alerts
+      - alert: AggregationJobFailure
+        expr: increase(aggregation_job_failures_total[1h]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Aggregation job failures detected"
+          description: "{{ $value }} aggregation job failures in the last hour."
+
+      - alert: AggregationJobStuck
+        expr: time() - aggregation_job_last_success_timestamp > 14400  # 4 hours
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aggregation job hasn't run successfully"
+          description: "Aggregation job hasn't completed successfully for more than 4 hours."
+
+      # System Resource Alerts
+      - alert: HighMemoryUsage
+        expr: process_resident_memory_bytes / 1024 / 1024 > 500  # 500MB
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}MB."
+
+      - alert: HighCPUUsage
+        expr: rate(process_cpu_seconds_total[5m]) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is {{ $value }}%."

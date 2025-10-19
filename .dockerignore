@@ -1,0 +1,12 @@
+node_modules
+client/node_modules
+client/build
+client/.env
+.git
+.gitignore
+README.md
+*.md
+.env
+.env.*
+Dockerfile*
+docker-compose*
